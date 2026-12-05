@@ -58,6 +58,10 @@ class HFPipelineLLM(BaseModel):
         # populate model params
         model_params = config.model_params()
         self.model_params = {**self.DEFAULT_PARAMS, **model_params}
+        if self.model_params.get("temperature") == 0.0:
+            # Transformers requires a positive temperature when sampling.
+            self.model_params.pop("temperature")
+            self.model_params.setdefault("do_sample", False)
         # initialize HF pipeline
         self.tokenizer = AutoTokenizer.from_pretrained(
             self.model_name, use_fast=False, add_prefix_space=True,
