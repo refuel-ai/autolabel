@@ -1,8 +1,13 @@
 """Test Configuration"""
 
+import json
+from pathlib import Path
+from typing import TextIO
+
 import pytest
 from jsonschema import exceptions, validate
 
+from autolabel.configs import AutolabelConfig, base
 from autolabel.configs.schema import schema
 
 CONFIG_SAMPLE_DICT = {
@@ -20,6 +25,26 @@ CONFIG_SAMPLE_DICT = {
         "example_template": "Input: {example}\nOutput: {label}",
     },
 }
+
+
+def test_reads_utf8_config_independently_of_locale(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    labels = ["大山", "森林", "海洋", "丁"]
+    config = {
+        **CONFIG_SAMPLE_DICT,
+        "prompt": {**CONFIG_SAMPLE_DICT["prompt"], "labels": labels},
+    }
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+
+    def open_with_legacy_default(filename: str, *, encoding: str = "cp1252") -> TextIO:
+        return Path(filename).open(encoding=encoding)
+
+    monkeypatch.setattr(base, "open", open_with_legacy_default, raising=False)
+
+    assert AutolabelConfig(str(path)).labels_list() == labels  # noqa: S101
 
 
 def test_schema_validation():
