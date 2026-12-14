@@ -20,7 +20,7 @@ class BaseConfig:
     def _safe_load_json(self, json_file_path: str) -> Dict:
         """Loads config settings from a provided json file"""
         try:
-            with open(json_file_path) as config_file:
+            with open(json_file_path, encoding="utf-8") as config_file:
                 return json.load(config_file)
         except ValueError as e:
             logger.error(
