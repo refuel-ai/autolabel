@@ -1,7 +1,6 @@
 import json
 import time
 
-from langchain.schema import ChatGeneration, Generation
 from pydantic import BaseModel
 from sqlalchemy import JSON, Column, Integer, String, Text
 
@@ -43,10 +42,7 @@ class GenerationCacheEntryModel(Base):
             return None
 
         generations = json.loads(looked_up_entry.generations)["generations"]
-        generations = [
-            Generation(**gen) if gen["type"] == "Generation" else ChatGeneration(**gen)
-            for gen in generations
-        ]
+        generations = GenerationCacheEntry.deserialize_generations(generations)
 
         entry = GenerationCacheEntry(
             model_name=looked_up_entry.model_name,
