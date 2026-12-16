@@ -2,8 +2,9 @@ import json
 from enum import Enum
 from typing import Any, Dict, List, Optional, Union
 
-from langchain.schema import ChatGeneration, Generation
-from pydantic import BaseModel
+from langchain.schema import BaseMessage, ChatGeneration, Generation
+from langchain_core.messages import messages_from_dict
+from pydantic import BaseModel, ValidationError
 
 from autolabel.utils import calculate_md5
 
@@ -161,15 +162,35 @@ class GenerationCacheEntry(BaseModel):
         return json.dumps([gen.dict() for gen in self.generations])
 
     def deserialize_output(
-        self, output: str,
+        self,
+        output: str,
     ) -> List[Union[Generation, ChatGeneration]]:
         """
         Deserializes the cache entry output
         """
-        generations = [
-            Generation(**gen) if gen["type"] == "Generation" else ChatGeneration(**gen)
-            for gen in json.loads(output)
-        ]
+        return self.deserialize_generations(json.loads(output))
+
+    @staticmethod
+    def deserialize_generations(
+        data: List[Dict[str, Any]],
+    ) -> List[Union[Generation, ChatGeneration]]:
+        generations = []
+        for generation in data:
+            if generation["type"] == "Generation":
+                generations.append(Generation(**generation))
+                continue
+
+            message_data = generation["message"]
+            try:
+                (message,) = messages_from_dict(
+                    [{"type": message_data["type"], "data": message_data}],
+                )
+            except ValidationError:
+                raise
+            except ValueError:
+                # Preserve the existing representation for custom message types.
+                message = BaseMessage(**message_data)
+            generations.append(ChatGeneration(**{**generation, "message": message}))
         return generations
 
 
