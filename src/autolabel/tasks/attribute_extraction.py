@@ -7,6 +7,7 @@ from collections import defaultdict
 from typing import Callable, Dict, List, Optional, Tuple, Union
 
 import json5
+import regex
 from langchain.prompts.prompt import PromptTemplate
 from langchain.schema import ChatGeneration, Generation
 
@@ -30,6 +31,54 @@ from autolabel.utils import get_format_variables
 from .base import BaseTask
 
 logger = logging.getLogger(__name__)
+
+
+# Keep quoted braces and comments within their containing object.
+_JSON_OBJECT = regex.compile(
+    r"""
+    \{
+        (?:
+            [^{}"'\\/]++
+            | "(?:[^"\\]++|\\[\s\S])*+"
+            | '(?:[^'\\]++|\\[\s\S])*+'
+            | // [^\r\n]*+
+            | /\* (?:[^*]++|\*(?!/))*+ \*/
+            | [\\/]
+            | (?R)
+        )*+
+    \}
+    """,
+    regex.VERBOSE,
+)
+
+
+def _load_json_object(text: str) -> Dict:
+    try:
+        return json5.loads(text)
+    except ValueError:
+        repaired = re.sub(
+            r'"[^"]*"',
+            lambda string: string.group().replace("\n", "\\n"),
+            text,
+        )
+        if repaired == text:
+            raise
+        return json5.loads(repaired)
+
+
+def _parse_last_json_object(text: str) -> Dict:
+    result = None
+    start = 0
+    while match := _JSON_OBJECT.search(text, start):
+        try:
+            result = _load_json_object(match.group())
+        except ValueError:
+            start = match.start() + 1
+        else:
+            start = match.end()
+    if result is None:
+        raise ValueError("No valid JSON object found in response.")
+    return result
 
 
 class AttributeExtractionTask(BaseTask):
@@ -365,16 +414,8 @@ class AttributeExtractionTask(BaseTask):
                 f"Error parsing LLM response: {response.text}, Error: {e}. Now searching for valid JSON in response",
             )
             try:
-                json_start, json_end = response.text.find("{"), response.text.rfind("}")
-                json_str = re.sub(
-                    r'"[^"]*"',
-                    lambda m: m.group().replace("\n", "\\n"),
-                    response.text[json_start : json_end + 1],
-                )
                 llm_label = {}
-                for k, v in json5.loads(
-                    json_str,
-                ).items():
+                for k, v in _parse_last_json_object(response.text).items():
                     if isinstance(v, list) or isinstance(v, dict):
                         llm_label[k] = v
                     else:
