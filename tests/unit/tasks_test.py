@@ -1,6 +1,7 @@
 import copy
 import json
 
+import pytest
 from langchain.schema import Generation
 
 from autolabel.configs import AutolabelConfig
@@ -91,3 +92,43 @@ def test_classification_parse_llm_response():
     parsed = task.parse_llm_response(response, input, prompt)
     assert parsed.label == {}
     assert parsed.successfully_labeled == False
+
+
+@pytest.mark.parametrize(
+    "response, expected",
+    [
+        (
+            'Let {x | x is a binary string} describe the set.\nAnswer: {"label": "label-true"}',
+            {"label": "label-true"},
+        ),
+        (
+            'The example {"label": "label-false"} is unrelated.\n'
+            "Answer: {label: 'label-true', details: {text: '{example}'},}",
+            {"label": "label-true", "details": {"text": "{example}"}},
+        ),
+        (
+            'Answer: {"label": "label-true"}\nExplanation: {not an object}',
+            {"label": "label-true"},
+        ),
+        (
+            "Answer: {/* } */ label: 'label-true', "
+            'details: {"text": "first line\nsecond line"}}\nExplanation: {not an object}',
+            {"label": "label-true", "details": {"text": "first line\nsecond line"}},
+        ),
+        (
+            'Answer: {"label": "label-true", "details": {"text": "first\\\nsecond"}}',
+            {"label": "label-true", "details": {"text": "firstsecond"}},
+        ),
+    ],
+)
+def test_parse_llm_response_with_braces_in_explanation(response, expected):
+    config = copy.deepcopy(BANKING_CONFIG)
+    config["prompt"]["attributes"][0]["options"].append("label-true")
+    task = AttributeExtractionTask(config=AutolabelConfig(config))
+
+    parsed = task.parse_llm_response(
+        Generation(text=response), {"example": "Sample"}, "Prompt"
+    )
+
+    assert parsed.successfully_labeled
+    assert parsed.label == expected
