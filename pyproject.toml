@@ -40,7 +40,13 @@ dependencies = [
     "simple-term-menu >= 1.6.1",
     "transformers >= 4.25.0",
     "html2text == 2020.1.16",
-    "pylcs == 0.1.1"
+    "pylcs == 0.1.1",
+    "boto3==1.33.3",
+    "json5==0.9.25",
+    "langchain-community==0.2.17",
+    "langchain-openai==0.1.24",
+    "pillow >= 9.5.0",
+    "scrapingbee==2.0.1",
 ]
 requires-python = ">=3.9"
 
@@ -64,10 +70,14 @@ dev = [
 ]
 openai = [
     "openai == 1.45.0",
+    # The pinned provider SDKs pass arguments removed in HTTPX 0.28.
+    "httpx<0.28",
     "tiktoken >= 0.7.0"
 ]
 anthropic = [
-    "anthropic == 0.34.2"
+    "anthropic == 0.34.2",
+    "httpx<0.28",
+    "langchain-anthropic==0.1.23",
 ]
 huggingface = [
     "transformers >= 4.25.0",
@@ -82,13 +92,10 @@ cohere = [
     "cohere>=4.11.2"
 ]
 minimal = [
-    "boto3==1.33.3",
     "openai==1.45.0",
     "langchain==0.2.16",
     "langchain-anthropic==0.1.23",
     "langchain-core==0.2.40",
-    "langchain-community==0.2.17",
-    "langchain-openai==0.1.24",
     "langchain-google-vertexai==1.0.10",
     "tiktoken >= 0.7.0",
     "anthropic == 0.34.2",
@@ -100,16 +107,12 @@ minimal = [
     "pdf2image >= 1.16.3",
     "pytesseract == 0.3.10",
     "beautifulsoup4 >= 4.12.2",
-    "httpx",
+    "httpx<0.28",
     "fake_useragent==1.4.0",
-    "scrapingbee==2.0.1",
-    "pillow >= 9.5.0",
     "pydantic == 1.10.9",
-    "json5==0.9.25",
 ]
 all = [
     "black",
-    "boto3==1.33.3",
     "bumpver",
     "pip-tools",
     "pytest",
@@ -120,8 +123,6 @@ all = [
     "langchain==0.2.16",
     "langchain-anthropic==0.1.23",
     "langchain-core==0.2.40",
-    "langchain-community==0.2.17",
-    "langchain-openai==0.1.24",
     "langchain-google-vertexai==1.0.10",
     "tiktoken >= 0.7.0",
     "anthropic == 0.34.2",
@@ -136,14 +137,11 @@ all = [
     "pdf2image >= 1.16.3",
     "pytesseract == 0.3.10",
     "beautifulsoup4 >= 4.12.2",
-    "httpx",
+    "httpx<0.28",
     "torch >= 1.10.0",
     "matplotlib >= 3.5.0",
     "fake_useragent==1.4.0",
-    "scrapingbee==2.0.1",
-    "pillow >= 9.5.0",
     "pydantic == 1.10.9",
-    "json5==0.9.25"
 ]
 
 [project.urls]
